@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>盲人视觉导航助手</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>盲人视觉导航助手</h1>
+            <p class="subtitle">AI 视觉辅助 · 实时语音引导</p>
+        </header>
+
+        <!-- 模式切换 -->
+        <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="upload">📁 上传视频</button>
+            <button class="mode-btn" data-mode="camera">📷 实时摄像头</button>
+        </div>
+
+        <main>
+            <!-- 视频区 -->
+            <div class="video-area" id="videoArea">
+                <!-- 上传区 -->
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <p>拖拽视频文件到此处</p>
+                    <p class="hint">或</p>
+                    <button class="btn btn-primary" id="selectBtn">选择视频文件</button>
+                    <input type="file" id="fileInput" accept="video/*" hidden>
+                </div>
+
+                <!-- 播放器 -->
+                <div class="player-wrapper" id="playerWrapper" style="display:none">
+                    <video id="videoPlayer" crossorigin="anonymous" playsinline muted></video>
+                    <video id="webcamVideo" autoplay muted playsinline style="display:none"></video>
+                    <canvas id="overlayCanvas"></canvas>
+                    <div class="processing-badge" id="processingBadge">
+                        <div class="spinner"></div>
+                        <span id="processingText">正在上传...</span>
+                    </div>
+                    <div class="video-controls" id="videoControls" style="display:none">
+                        <button class="btn btn-sm" id="playPauseBtn">▶ 播放</button>
+                        <span class="frame-info" id="frameInfo"></span>
+                    </div>
+                    <div class="camera-controls" id="cameraControls" style="display:none">
+                        <button class="btn btn-primary" id="cameraBtn">开始实时检测</button>
+                        <span class="camera-fps" id="cameraFps"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 状态面板 -->
+            <div class="status-panel" id="statusPanel">
+                <div class="status-card" id="trafficCard">
+                    <div class="card-icon">🚦</div>
+                    <div class="card-body">
+                        <span class="card-label">红绿灯</span>
+                        <span class="card-value" id="trafficValue">—</span>
+                    </div>
+                </div>
+                <div class="status-card" id="obstacleCard">
+                    <div class="card-icon">🚧</div>
+                    <div class="card-body">
+                        <span class="card-label">障碍物</span>
+                        <span class="card-value" id="obstacleValue">—</span>
+                    </div>
+                </div>
+                <div class="status-card" id="blindPathCard">
+                    <div class="card-icon">🦯</div>
+                    <div class="card-body">
+                        <span class="card-label">盲道</span>
+                        <span class="card-value" id="blindPathValue">—</span>
+                    </div>
+                </div>
+                <div class="advice-card" id="adviceCard">
+                    <div class="card-icon">🔊</div>
+                    <div class="card-body">
+                        <span class="card-label">语音建议</span>
+                        <p class="advice-text" id="adviceText">请上传视频开始分析</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI 配置面板 -->
+            <details class="config-panel" id="configPanel">
+                <summary class="config-summary">AI 提示词设置</summary>
+                <div class="config-body">
+                    <label class="config-label" for="systemPromptInput">System Prompt（定义 AI 身份和回答方式）</label>
+                    <textarea id="systemPromptInput" class="config-textarea" rows="2" placeholder="输入 system prompt..."></textarea>
+                    <div class="config-actions">
+                        <button class="btn btn-sm" id="savePromptBtn">保存</button>
+                        <span class="config-status" id="configStatus"></span>
+                    </div>
+                </div>
+            </details>
+        </main>
+    </div>
+
+    <script src="/static/js/track.js"></script>
+    <script src="/static/js/capture.js"></script>
+    <script src="/static/js/detect.js"></script>
+    <script src="/static/js/render.js"></script>
+    <script src="/static/js/speech.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
