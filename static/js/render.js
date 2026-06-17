@@ -67,11 +67,7 @@ function renderOverlay() {
 
     updateStatus(currentResult);
 
-    if (currentMode === 'upload') {
-        frameInfo.textContent = `${fmtTime(videoPlayer.currentTime)} / ${fmtTime(videoPlayer.duration)}  (${currentResult.infer_ms || 0}ms)`;
-    } else {
-        cameraFps.textContent = `${currentResult.infer_ms || 0}ms`;
-    }
+    cameraFps.textContent = `${currentResult.infer_ms || 0}ms`;
 }
 
 // ---- Drawing helpers ----

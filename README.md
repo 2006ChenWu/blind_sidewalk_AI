@@ -113,28 +113,60 @@ graph TB
 
 ## 2. 用例图
 
-```mermaid
-graph TB
-    U((视障用户))
+```plantuml
+@startuml
+left to right direction
+skinparam actorStyle awesome
 
-    U --> UC1([上传视频文件])
-    U --> UC2([播放视频并查看检测叠加])
-    U --> UC3([开启实时摄像头检测])
-    U --> UC4([接收语音导航建议])
-    U --> UC5([修改 AI 提示词配置])
+actor "视障用户" as User
+actor "开发者" as Dev
 
-    UC1 -.->|&lt;&lt;include&gt;&gt;| S1([保存视频文件])
-    UC2 -.->|&lt;&lt;include&gt;&gt;| S2([逐帧截图检测])
-    UC3 -.->|&lt;&lt;include&gt;&gt;| S2
-    UC4 -.->|&lt;&lt;include&gt;&gt;| S3([DeepSeek 生成建议])
-    UC4 -.->|&lt;&lt;include&gt;&gt;| S4([TTS 语音朗读])
-    UC5 -.->|&lt;&lt;include&gt;&gt;| S5([更新 system_prompt])
+Dev --|> User
+
+rectangle "盲人视觉导航助手" {
+  usecase "上传视频文件" as UC1
+  usecase "播放视频\n并查看检测叠加" as UC2
+  usecase "开启实时\n摄像头检测" as UC3
+  usecase "接收语音\n导航建议" as UC4
+  usecase "修改AI\n提示词配置" as UC5
+
+  usecase "逐帧图像检测" as UC_Detect
+  usecase "保存视频文件" as UC_Save
+  usecase "DeepSeek\n生成建议" as UC_DS
+  usecase "TTS语音朗读" as UC_TTS
+  usecase "更新\nsystem_prompt" as UC_Config
+  usecase "异常情况\n紧急报告" as UC_Alert
+}
+
+' 关联：Actor 与用例
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+' <<include>>：父用例必定调用子用例
+UC1 ..> UC_Save : <<include>>
+UC2 ..> UC_Detect : <<include>>
+UC3 ..> UC_Detect : <<include>>
+UC4 ..> UC_DS : <<include>>
+UC4 ..> UC_TTS : <<include>>
+UC5 ..> UC_Config : <<include>>
+
+' <<extend>>：可选扩展，在特定条件下触发
+UC4 <.. UC_Alert : <<extend>>
+
+@enduml
 ```
 
-> **用例关系说明**:
-> - `<<include>>` — 父用例**必定**调用子用例。例如"接收语音导航建议"必然包含 DeepSeek 生成建议和 TTS 朗读两个步骤。
-> - 上传视频、实时检测、播放检测三个用例都与"逐帧截图检测"构成 include 关系（共用同一推理管线）。
-> - 当前系统暂无 `<<extend>>` 关系（可选扩展）。未来如增加"异常情况上报"等可选流程时适用。
+> **三种用例关系**:
+> | 关系 | 图示 | 含义 | 示例 |
+> |------|------|------|------|
+> | `<<include>>` | `--→` 虚线箭头 | 父用例**必定**调用子用例 | "接收语音导航建议"必然调用 DeepSeek 生成和 TTS 朗读 |
+> | `<<extend>>` | `←--` 虚线箭头 | 可选扩展，在**特定条件**下插入基用例 | 检测到危险（车辆逼近/跌倒）时扩展"异常情况紧急报告" |
+> | 泛化 (Generalization) | `—▷` 实线三角 | Actor/用例间的**继承**关系 | 开发者继承视障用户的所有用例权限 |
+
+> **注意**: PlantUML 需要在 VS Code 安装 PlantUML 插件，或使用 `plantuml.com` 在线渲染。GitHub 原生不支持 PlantUML 渲染。
 
 ## 3. 核心流程图
 

@@ -81,38 +81,17 @@ function buildScenario(result) {
     return parts.join('。');
 }
 
-// ---- Sync video detection (called from render loop) ----
+// ---- Camera detection loop ----
 
-function syncVideoDetection() {
-    if (!videoPlayer.videoWidth || videoPlayer.paused) return;
-
-    const now = videoPlayer.currentTime;
-    if (now < 0) return;
-
-    const key = (Math.round(now / 0.15) * 0.15).toFixed(2);
-
-    if (detectCache[key]) {
-        if (currentResult !== detectCache[key]) currentResult = detectCache[key];
-        return;
-    }
-
-    if (pendingDetect) return;
-    if (lastDetectTime >= 0 && (now - lastDetectTime) < 0.12) return;
-
-    pendingDetect = true;
-    lastDetectTime = now;
-
-    const base64 = captureFrame(videoPlayer);
-
-    fetch('/api/detect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64 })
-    })
-    .then(r => r.json())
-    .then(data => {
+async function processFrame(base64) {
+    try {
+        const resp = await fetch('/api/detect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64 })
+        });
+        const data = await resp.json();
         if (!data.error) {
-            // Run tracker
             const detections = [];
             if (data.obstacles?.boxes) {
                 for (let i = 0; i < data.obstacles.boxes.length; i++) {
@@ -123,46 +102,17 @@ function syncVideoDetection() {
                 }
             }
             data._tracked = tracker.update(detections);
-
-            detectCache[key] = data;
             currentResult = data;
             checkAdvice(data);
         }
-    })
-    .catch(() => {})
-    .finally(() => { pendingDetect = false; });
+    } catch (err) {}
 }
-
-// ---- Camera detection loop ----
 
 async function cameraDetectLoop() {
     while (cameraActive) {
         if (!webcamVideo.videoWidth) { await sleep(100); continue; }
-
-        const base64 = captureFrame(webcamVideo);
-
-        try {
-            const resp = await fetch('/api/detect', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: base64 })
-            });
-            const data = await resp.json();
-            if (!data.error) {
-                const detections = [];
-                if (data.obstacles?.boxes) {
-                    for (let i = 0; i < data.obstacles.boxes.length; i++) {
-                        detections.push({
-                            box: data.obstacles.boxes[i],
-                            label: data.obstacles.labels[i]?.split(' ')[0] || '物体'
-                        });
-                    }
-                }
-                data._tracked = tracker.update(detections);
-                currentResult = data;
-                checkAdvice(data);
-            }
-        } catch (err) { /* retry next iteration */ }
+        if (webcamVideo.ended) break;
+        await processFrame(captureFrame(webcamVideo));
     }
 }
 
