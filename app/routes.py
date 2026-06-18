@@ -12,6 +12,8 @@ from flask import render_template, request, jsonify, Response, send_from_directo
 from . import config
 from .pipeline import contours_from_mask, process_video
 from .deepseek import call_deepseek
+from .database import create_recording, get_recordings, get_recording, delete_recording, update_recording, get_detection_frames
+from .video_processor import process_video_file
 
 
 def register_routes(app):
@@ -29,13 +31,20 @@ def register_routes(app):
             return jsonify({'error': '未收到视频文件'}), 400
 
         video_id = uuid.uuid4().hex[:12]
+        orig_name = Path(f.filename).name
         ext = Path(f.filename).suffix or '.mp4'
         filename = f'{video_id}{ext}'
         filepath = config.UPLOAD_DIR / filename
         f.save(str(filepath))
 
+        rec_id = create_recording(orig_name, str(filepath))
+        executor = current_app.config['infer_executor']
+        models = current_app.config['models']
+        executor.submit(process_video_file, rec_id, str(filepath), models, executor)
+
         return jsonify({
             'video_id': video_id,
+            'recording_id': rec_id,
             'video_url': f'/uploads/{filename}',
         })
 
@@ -164,3 +173,46 @@ def register_routes(app):
                 return jsonify({'ok': True, 'system_prompt': config.system_prompt})
             return jsonify({'error': '缺少 system_prompt 字段'}), 400
         return jsonify({'system_prompt': config.system_prompt})
+
+    # ---- Recording endpoints ----
+
+    @app.route('/api/recordings', methods=['GET'])
+    def list_recordings():
+        limit = request.args.get('limit', 20, type=int)
+        return jsonify(get_recordings(limit))
+
+    @app.route('/api/recordings/<int:rec_id>', methods=['GET'])
+    def get_recording_detail(rec_id):
+        rec = get_recording(rec_id)
+        if not rec:
+            return jsonify({'error': '记录不存在'}), 404
+        return jsonify(rec)
+
+    @app.route('/api/recordings/<int:rec_id>/video', methods=['GET'])
+    def serve_recording_video(rec_id):
+        rec = get_recording(rec_id)
+        if not rec or not rec.get('original_path'):
+            return jsonify({'error': '视频不可用'}), 404
+        orig_path = Path(rec['original_path'])
+        return send_from_directory(str(orig_path.parent), orig_path.name)
+
+    @app.route('/api/recordings/<int:rec_id>/frames', methods=['GET'])
+    def serve_recording_frames(rec_id):
+        rec = get_recording(rec_id)
+        if not rec:
+            return jsonify({'error': '记录不存在'}), 404
+        frames = get_detection_frames(rec_id)
+        return jsonify({
+            'fps': rec.get('fps', 30),
+            'total_frames': rec.get('total_frames', 0),
+            'width': rec.get('width', 640),
+            'height': rec.get('height', 480),
+            'frames': [{'frame_index': f['frame_index'], 'result': f['result_json']} for f in frames],
+        })
+
+    @app.route('/api/recordings/<int:rec_id>', methods=['DELETE'])
+    def delete_recording_route(rec_id):
+        ok = delete_recording(rec_id)
+        if not ok:
+            return jsonify({'error': '记录不存在'}), 404
+        return jsonify({'ok': True})

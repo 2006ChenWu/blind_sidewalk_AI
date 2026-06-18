@@ -11,6 +11,9 @@ def create_app():
                 static_folder=str(BASE_DIR / 'static'))
     app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024  # 200MB
 
+    from .database import init_db
+    init_db()
+
     # Load models once at startup
     traffic, blind, obstacle = load_models()
     app.config['models'] = {

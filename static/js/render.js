@@ -131,16 +131,33 @@ function updateStatus(r) {
     if (r.traffic) {
         const s = r.traffic.status;
         trafficValue.textContent = s;
-        trafficValue.style.color = s.includes('红') ? '#ef4444' : s.includes('绿') ? '#22c55e' : '#eab308';
+        if (s.includes('红')) {
+            trafficValue.style.color = '#dc2626';
+        } else if (s.includes('绿')) {
+            trafficValue.style.color = '#16a34a';
+        } else if (s.includes('黄')) {
+            trafficValue.style.color = '#ca8a04';
+        } else {
+            trafficValue.style.color = '#64748b';
+        }
     }
     if (r.obstacles) {
-        obstacleValue.textContent = r.obstacles.has_obstacle
-            ? `⚠ ${r.obstacles.boxes.length} 个障碍物`
-            : '✓ 无障碍物';
-        obstacleValue.style.color = r.obstacles.has_obstacle ? '#ef4444' : '#22c55e';
+        const count = r.obstacles.boxes?.length || 0;
+        if (r.obstacles.has_obstacle && count > 0) {
+            obstacleValue.textContent = `检测到 ${count} 个`;
+            obstacleValue.style.color = '#dc2626';
+        } else {
+            obstacleValue.textContent = '前方安全';
+            obstacleValue.style.color = '#16a34a';
+        }
     }
     if (r.tactile) {
-        blindPathValue.textContent = r.tactile.contours?.length > 0 ? '✓ 已检测' : '未检测到';
-        blindPathValue.style.color = r.tactile.contours?.length > 0 ? '#22c55e' : '#94a3b8';
+        if (r.tactile.contours?.length > 0) {
+            blindPathValue.textContent = '已识别';
+            blindPathValue.style.color = '#16a34a';
+        } else {
+            blindPathValue.textContent = '未检测到';
+            blindPathValue.style.color = '#94a3b8';
+        }
     }
 }

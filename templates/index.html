@@ -9,30 +9,32 @@
 <body>
     <div class="container">
         <header>
-            <h1>家属监护面板</h1>
-            <p class="subtitle">实时查看家人路况 · 了解 AI 正在说什么</p>
+            <span class="header-badge">家属监护</span>
+            <h1>盲人视觉导航助手</h1>
+            <p class="subtitle">实时查看家人路况，了解大模型导航建议</p>
         </header>
 
-        <main>
-            <!-- 摄像头画面区 -->
+        <main class="main-grid">
+            <!-- 左侧：视频画面 -->
             <div class="video-area" id="videoArea">
                 <div class="player-wrapper waiting" id="playerWrapper">
                     <video id="webcamVideo" autoplay muted playsinline></video>
                     <canvas id="overlayCanvas"></canvas>
-                    <div class="camera-controls" id="cameraControls">
-                        <select class="camera-select" id="cameraSelect">
-                            <option value="">正在检测摄像头...</option>
-                        </select>
-                        <button class="btn-monitor" id="cameraBtn">开始监护</button>
-                        <label class="btn-upload" for="fileInput" id="uploadLabel" title="上传视频文件进行分析">📁 上传视频</label>
-                        <input type="file" id="fileInput" accept="video/*" hidden>
-                        <span class="camera-fps" id="cameraFps"></span>
-                    </div>
+                </div>
+                <div class="camera-controls" id="cameraControls">
+                    <select class="camera-select" id="cameraSelect">
+                        <option value="">正在检测摄像头...</option>
+                    </select>
+                    <button class="btn-monitor" id="cameraBtn">开始监护</button>
+                    <button class="btn-pause" id="pauseBtn" style="display:none" title="暂停/继续">⏸</button>
+                    <label class="btn-upload" for="fileInput" id="uploadLabel" title="上传视频文件进行分析">上传视频</label>
+                    <input type="file" id="fileInput" accept="video/*" hidden>
+                    <span class="camera-fps" id="cameraFps"></span>
                 </div>
             </div>
 
-            <!-- 状态指示 -->
-            <div class="status-panel" id="statusPanel">
+            <!-- 右侧：检测结果 + 建议 -->
+            <aside class="side-panel">
                 <div class="status-card" id="trafficCard">
                     <div class="card-icon">🚦</div>
                     <div class="card-body">
@@ -40,13 +42,7 @@
                         <span class="card-value" id="trafficValue">—</span>
                     </div>
                 </div>
-                <div class="status-card" id="obstacleCard">
-                    <div class="card-icon">🚧</div>
-                    <div class="card-body">
-                        <span class="card-label">障碍物</span>
-                        <span class="card-value" id="obstacleValue">—</span>
-                    </div>
-                </div>
+
                 <div class="status-card" id="blindPathCard">
                     <div class="card-icon">🦯</div>
                     <div class="card-body">
@@ -54,17 +50,35 @@
                         <span class="card-value" id="blindPathValue">—</span>
                     </div>
                 </div>
-            </div>
 
-            <!-- AI 建议播报内容 -->
-            <div class="advice-panel" id="advicePanel">
-                <div class="advice-header">
-                    <span class="advice-icon">🔊</span>
-                    <span class="advice-label">家人正在听到</span>
+                <div class="status-card" id="obstacleCard">
+                    <div class="card-icon">🚧</div>
+                    <div class="card-body">
+                        <span class="card-label">障碍物</span>
+                        <span class="card-value" id="obstacleValue">—</span>
+                    </div>
                 </div>
-                <p class="advice-text" id="adviceText">等待摄像头授权...</p>
-            </div>
+
+                <div class="advice-panel" id="advicePanel">
+                    <div class="advice-header">
+                        <span class="advice-icon">🔊</span>
+                        <span class="advice-label">大模型导航语音播报</span>
+                    </div>
+                    <p class="advice-text is-empty" id="adviceText">等待摄像头授权...</p>
+                </div>
+            </aside>
         </main>
+
+        <!-- 历史记录 -->
+        <section class="history-section" id="historySection">
+            <div class="history-header" id="historyToggle">
+                <span class="history-icon">📹</span>
+                <span class="history-title">历史记录</span>
+                <span class="history-count" id="historyCount">0</span>
+                <span class="history-arrow" id="historyArrow">▼</span>
+            </div>
+            <div class="history-list" id="historyList"></div>
+        </section>
     </div>
 
     <script src="/static/js/track.js"></script>

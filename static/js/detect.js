@@ -110,6 +110,7 @@ async function processFrame(base64) {
 
 async function cameraDetectLoop() {
     while (cameraActive) {
+        if (cameraPaused) { await sleep(200); continue; }
         if (!webcamVideo.videoWidth) { await sleep(100); continue; }
         if (webcamVideo.ended) break;
         await processFrame(captureFrame(webcamVideo));
@@ -145,6 +146,7 @@ function checkAdvice(result) {
         if (d.advice && d.advice !== lastAdvice) {
             lastAdvice = d.advice;
             adviceText.textContent = d.advice;
+            adviceText.classList.remove('is-empty');
             speak(d.advice);
         } else {
             console.log('[Advice] advice 为空或未变化, 不播报');
