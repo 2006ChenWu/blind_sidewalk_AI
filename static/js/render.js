@@ -128,7 +128,7 @@ function drawRoundedBox(ctx, x1, y1, x2, y2, sx, sy, strokeColor, fillColor) {
 // ---- Status panel ----
 
 function updateStatus(r) {
-    if (r.traffic) {
+    if (r.traffic && typeof trafficValue !== 'undefined') {
         const s = r.traffic.status;
         trafficValue.textContent = s;
         if (s.includes('红')) {
@@ -141,7 +141,7 @@ function updateStatus(r) {
             trafficValue.style.color = '#64748b';
         }
     }
-    if (r.obstacles) {
+    if (r.obstacles && typeof obstacleValue !== 'undefined') {
         const count = r.obstacles.boxes?.length || 0;
         if (r.obstacles.has_obstacle && count > 0) {
             obstacleValue.textContent = `检测到 ${count} 个`;
@@ -151,7 +151,7 @@ function updateStatus(r) {
             obstacleValue.style.color = '#16a34a';
         }
     }
-    if (r.tactile) {
+    if (r.tactile && typeof blindPathValue !== 'undefined') {
         if (r.tactile.contours?.length > 0) {
             blindPathValue.textContent = '已识别';
             blindPathValue.style.color = '#16a34a';

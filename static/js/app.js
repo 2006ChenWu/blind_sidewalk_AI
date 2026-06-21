@@ -14,13 +14,27 @@ const overlayCanvas  = document.getElementById('overlayCanvas');
 const cameraControls = document.getElementById('cameraControls');
 const cameraSelect   = document.getElementById('cameraSelect');
 const cameraBtn      = document.getElementById('cameraBtn');
-const pauseBtn       = document.getElementById('pauseBtn');
 const cameraFps      = document.getElementById('cameraFps');
 const fileInput      = document.getElementById('fileInput');
 
 const trafficValue   = document.getElementById('trafficValue');
 const obstacleValue  = document.getElementById('obstacleValue');
 const blindPathValue = document.getElementById('blindPathValue');
+
+function resetStatusDisplay() {
+    if (trafficValue) {
+        trafficValue.textContent = '—';
+        trafficValue.style.color = '';
+    }
+    if (obstacleValue) {
+        obstacleValue.textContent = '—';
+        obstacleValue.style.color = '';
+    }
+    if (blindPathValue) {
+        blindPathValue.textContent = '—';
+        blindPathValue.style.color = '';
+    }
+}
 const adviceText     = document.getElementById('adviceText');
 
 const historyToggle  = document.getElementById('historyToggle');
@@ -34,17 +48,14 @@ const historyCount   = document.getElementById('historyCount');
 let currentResult   = null;
 let cameraStream    = null;
 let cameraActive    = false;
-let cameraPaused    = false;
+
 let detectRenderId  = null;
 let lastAdviceTime  = 0;
 let lastScenario    = '';
 let lastAdvice      = '';
 let videoUrl        = null;
-let replayActive    = false;
 let mediaRecorder   = null;
 let recordedChunks  = [];
-let replayFrames    = {};
-let replayFps       = 30;
 const tracker       = new ObjectTracker();
 
 // ============================================================
@@ -107,13 +118,11 @@ async function startCameraStream(deviceId) {
     overlayCanvas.height = webcamVideo.videoHeight;
     clearCanvas();
     playerWrapper.classList.remove('waiting');
-    replayActive = false;
-    setAdvicePlaceholder('点击「开始监护」查看家人路况');
+    setAdvicePlaceholder('点击「开始检测」查看家人路况');
 }
 
 function loadVideoFile(file) {
     if (cameraActive) stopCameraDetection();
-    replayActive = false;
 
     if (cameraStream) {
         cameraStream.getTracks().forEach(t => t.stop());
@@ -166,19 +175,10 @@ cameraSelect.addEventListener('change', async () => {
 });
 
 cameraBtn.addEventListener('click', () => {
-    if (cameraActive) {
-        stopCameraDetection();
-    } else {
+    if (!cameraActive) {
         startCameraDetection();
-    }
-});
-
-pauseBtn.addEventListener('click', () => {
-    if (!cameraActive) return;
-    if (cameraPaused) {
-        resumeDetection();
     } else {
-        pauseDetection();
+        stopCameraDetection();
     }
 });
 
@@ -194,14 +194,13 @@ fileInput.addEventListener('change', () => {
 function startCameraDetection() {
     if (!cameraStream && !webcamVideo.src) return;
     cameraActive = true;
-    cameraPaused = false;
-    cameraBtn.textContent = '停止监护';
+    cameraBtn.textContent = '停止检测';
     cameraBtn.classList.add('danger');
-    pauseBtn.style.display = 'flex';
-    pauseBtn.textContent = '⏸';
 
-    if (webcamVideo.src && (webcamVideo.ended || webcamVideo.paused)) {
+    if (webcamVideo.src && webcamVideo.ended) {
         webcamVideo.currentTime = 0;
+        webcamVideo.play();
+    } else if (webcamVideo.src && webcamVideo.paused) {
         webcamVideo.play();
     }
 
@@ -212,42 +211,15 @@ function startCameraDetection() {
 
 function stopCameraDetection() {
     cameraActive = false;
-    cameraPaused = false;
-    replayActive = false;
-    replayFrames = {};
-    cameraBtn.textContent = '开始监护';
-    cameraBtn.classList.remove('danger');
-    pauseBtn.style.display = 'none';
-    pauseBtn.textContent = '⏸';
+    cameraBtn.textContent = '开始检测';
+    cameraBtn.classList.remove('danger', 'paused');
 
+    webcamVideo.pause();
     stopRecording();
     stopRenderLoop();
     clearCanvas();
-    trafficValue.textContent = '—';
-    trafficValue.style.color = '';
-    obstacleValue.textContent = '—';
-    obstacleValue.style.color = '';
-    blindPathValue.textContent = '—';
-    blindPathValue.style.color = '';
-    setAdvicePlaceholder('监护已暂停');
-}
-
-// ============================================================
-// Pause / Resume
-// ============================================================
-function pauseDetection() {
-    cameraPaused = true;
-    pauseBtn.textContent = '▶';
-    webcamVideo.pause();
-    setAdvicePlaceholder('已暂停 — 画面和分析已冻结');
-}
-
-function resumeDetection() {
-    cameraPaused = false;
-    pauseBtn.textContent = '⏸';
-    webcamVideo.play();
-    adviceText.classList.add('is-empty');
-    adviceText.textContent = '正在分析...';
+    resetStatusDisplay();
+    setAdvicePlaceholder('检测已停止');
 }
 
 // ============================================================
@@ -297,11 +269,7 @@ function stopRecording() {
 function startRenderLoop() {
     if (detectRenderId) return;
     function loop() {
-        if (replayActive && webcamVideo.currentTime !== undefined && webcamVideo.readyState >= 2) {
-            const frameIdx = Math.floor(webcamVideo.currentTime * replayFps);
-            currentResult = replayFrames[frameIdx] || null;
-        }
-        if (!cameraPaused) renderOverlay();
+        renderOverlay();
         detectRenderId = requestAnimationFrame(loop);
     }
     loop();
@@ -317,6 +285,26 @@ function stopRenderLoop() {
 // ============================================================
 // History
 // ============================================================
+let historyPollTimer = null;
+
+function startHistoryPolling(items) {
+    const hasPending = items && items.some(it => it.status === 'processing' || it.status === 'pending');
+    if (hasPending) {
+        if (!historyPollTimer) {
+            historyPollTimer = setInterval(refreshHistory, 3000);
+        }
+    } else {
+        stopHistoryPolling();
+    }
+}
+
+function stopHistoryPolling() {
+    if (historyPollTimer) {
+        clearInterval(historyPollTimer);
+        historyPollTimer = null;
+    }
+}
+
 historyToggle.addEventListener('click', () => {
     historySection.classList.toggle('open');
     if (historySection.classList.contains('open')) {
@@ -330,6 +318,7 @@ async function refreshHistory() {
         const data = await r.json();
         historyCount.textContent = data.length;
         renderHistoryList(data);
+        startHistoryPolling(data);
     } catch (e) {
         console.error('获取历史记录失败:', e);
     }
@@ -366,7 +355,15 @@ function renderHistoryList(items) {
             if (e.target.classList.contains('history-item-delete')) return;
             const id = el.dataset.id;
             const status = el.dataset.status;
-            if (status === 'done') replayRecording(id);
+            if (status === 'done') {
+                window.location.href = `/history?id=${id}`;
+            } else if (status === 'processing') {
+                alert('该视频仍在处理中，请稍候再试。');
+            } else if (status === 'pending') {
+                alert('该视频尚未开始处理，请稍候再试。');
+            } else if (status === 'error') {
+                alert('该视频处理失败，无法回放。');
+            }
         });
     });
 
@@ -380,56 +377,14 @@ function renderHistoryList(items) {
     });
 }
 
-async function replayRecording(recId) {
-    if (cameraActive) stopCameraDetection();
-    if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
-        webcamVideo.srcObject = null;
-    }
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
-    videoUrl = null;
-
-    // Fetch detection frames
-    replayFrames = {};
-    try {
-        const r = await fetch(`/api/recordings/${recId}/frames`);
-        const data = await r.json();
-        replayFps = data.fps || 30;
-        for (const f of data.frames) {
-            replayFrames[f.frame_index] = JSON.parse(f.result);
-        }
-    } catch (e) {
-        console.error('获取检测数据失败:', e);
-    }
-
-    replayActive = true;
-    webcamVideo.src = `/api/recordings/${recId}/video`;
-    webcamVideo.loop = false;
-    webcamVideo.onloadedmetadata = () => {
-        overlayCanvas.width  = webcamVideo.videoWidth;
-        overlayCanvas.height = webcamVideo.videoHeight;
-        clearCanvas();
-    };
-    webcamVideo.onended = () => {
-        replayActive = false;
-        currentResult = null;
-        setAdvicePlaceholder('历史视频回放完毕');
-    };
-    webcamVideo.play();
-    playerWrapper.classList.remove('waiting');
-    startRenderLoop();
-    setAdvicePlaceholder('正在回放历史记录...');
-}
-
+// ============================================================
+// Helpers
+// ============================================================
 function setAdvicePlaceholder(text) {
     adviceText.textContent = text;
     adviceText.classList.add('is-empty');
 }
 
-// ============================================================
-// Helpers
-// ============================================================
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }

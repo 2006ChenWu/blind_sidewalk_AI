@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史回放 — 盲人视觉导航助手</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/history.css">
+</head>
+<body>
+    <div class="history-page-container">
+        <header class="history-topbar">
+            <a href="/" class="history-back">返回监护面板</a>
+            <div class="history-topbar-center">
+                <h1>历史回放</h1>
+                <span class="history-subtitle">查看已保存的检测录像</span>
+            </div>
+        </header>
+
+        <main class="history-main">
+            <!-- 左侧：视频回放 -->
+            <div class="history-player">
+                <div class="player-wrapper" id="playerWrapper">
+                    <video id="replayVideo" autoplay muted playsinline></video>
+                    <canvas id="replayCanvas"></canvas>
+                </div>
+                <div class="replay-controls" id="replayControls">
+                    <button class="btn-replay" id="replayBtn" disabled>▶ 播放</button>
+                    <span class="replay-info" id="replayInfo"></span>
+                </div>
+            </div>
+
+            <!-- 右侧：检测状态 -->
+            <aside class="side-panel">
+                <div class="status-card" id="rTrafficCard">
+                    <div class="card-icon">🚦</div>
+                    <div class="card-body">
+                        <span class="card-label">红绿灯</span>
+                        <span class="card-value" id="rTrafficValue">—</span>
+                    </div>
+                </div>
+
+                <div class="status-card" id="rBlindCard">
+                    <div class="card-icon">🦯</div>
+                    <div class="card-body">
+                        <span class="card-label">盲道</span>
+                        <span class="card-value" id="rBlindValue">—</span>
+                    </div>
+                </div>
+
+                <div class="status-card" id="rObstacleCard">
+                    <div class="card-icon">🚧</div>
+                    <div class="card-body">
+                        <span class="card-label">障碍物</span>
+                        <span class="card-value" id="rObstacleValue">—</span>
+                    </div>
+                </div>
+
+                <div class="advice-panel" id="rAdvicePanel">
+                    <div class="advice-header">
+                        <span class="advice-icon">🔊</span>
+                        <span class="advice-label">大模型导航语音播报</span>
+                    </div>
+                    <p class="advice-text is-empty" id="rAdviceText">选择录像开始回放</p>
+                </div>
+            </aside>
+        </main>
+
+        <!-- 底部：录像列表 -->
+        <section class="history-recordings" id="historyRecordings">
+            <h2>全部录像</h2>
+            <div class="history-grid" id="historyGrid"></div>
+        </section>
+    </div>
+
+    <script src="/static/js/render.js"></script>
+    <script src="/static/js/history.js"></script>
+</body>
+</html>

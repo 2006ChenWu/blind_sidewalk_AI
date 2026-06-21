@@ -56,54 +56,54 @@ def process_video_file(video_id, video_path, models, executor):
             r_traffic = model_traffic(frame, imgsz=IMGSZ, half=True, verbose=False)
             r_obstacle = model_obstacle(frame, imgsz=IMGSZ, half=True, verbose=False)
             r_blind = model_blind(frame, imgsz=IMGSZ, half=True, verbose=False)
+
+            # Traffic light
+            t_status = '未知'
+            t_boxes, t_labels = [], []
+            for r in r_traffic:
+                if r.boxes is not None and len(r.boxes) > 0:
+                    cls = int(r.boxes.cls[0])
+                    t_status = {0: '红灯，停止', 1: '绿灯，通行', 2: '黄灯，注意'}.get(cls, '未知')
+                    t_boxes, t_labels = _serialize_boxes(
+                        r.boxes.xyxy, r.boxes.cls.cpu().numpy().astype(int), model_traffic.names)
+                    break
+
+            # Obstacles
+            has_obs = False
+            o_boxes, o_labels = [], []
+            if r_obstacle[0].boxes is not None and len(r_obstacle[0].boxes) > 0:
+                has_obs = True
+                o_boxes, o_labels = _serialize_boxes(
+                    r_obstacle[0].boxes.xyxy, r_obstacle[0].boxes.cls.cpu().numpy().astype(int),
+                    model_obstacle.names)
+
+            # Blind path
+            all_contours = []
+            if r_blind[0].masks is not None:
+                for mask in r_blind[0].masks.data:
+                    all_contours.extend(contours_from_mask(mask, (height, width)))
+
+            result = {
+                'width': width,
+                'height': height,
+                'traffic': {'status': t_status, 'boxes': t_boxes, 'labels': t_labels},
+                'obstacles': {'has_obstacle': has_obs, 'boxes': o_boxes, 'labels': o_labels},
+                'tactile': {'contours': all_contours},
+            }
+
+            all_frames.append({
+                'frame_index': frame_idx,
+                'result': json.dumps(result, ensure_ascii=False),
+            })
+
+            last_summary = {
+                'traffic': t_status,
+                'obstacles': len(o_boxes),
+                'blind_path': len(all_contours) > 0,
+            }
         except Exception:
-            frame_idx += 1
-            continue
+            pass
 
-        # Traffic light
-        t_status = '未知'
-        t_boxes, t_labels = [], []
-        for r in r_traffic:
-            if r.boxes is not None and len(r.boxes) > 0:
-                cls = int(r.boxes.cls[0])
-                t_status = {0: '红灯，停止', 1: '绿灯，通行', 2: '黄灯，注意'}.get(cls, '未知')
-                t_boxes, t_labels = _serialize_boxes(
-                    r.boxes.xyxy, r.boxes.cls.cpu().numpy().astype(int), model_traffic.names)
-                break
-
-        # Obstacles
-        has_obs = False
-        o_boxes, o_labels = [], []
-        if r_obstacle[0].boxes is not None and len(r_obstacle[0].boxes) > 0:
-            has_obs = True
-            o_boxes, o_labels = _serialize_boxes(
-                r_obstacle[0].boxes.xyxy, r_obstacle[0].boxes.cls.cpu().numpy().astype(int),
-                model_obstacle.names)
-
-        # Blind path
-        all_contours = []
-        if r_blind[0].masks is not None:
-            for mask in r_blind[0].masks.data:
-                all_contours.extend(contours_from_mask(mask, (height, width)))
-
-        result = {
-            'width': width,
-            'height': height,
-            'traffic': {'status': t_status, 'boxes': t_boxes, 'labels': t_labels},
-            'obstacles': {'has_obstacle': has_obs, 'boxes': o_boxes, 'labels': o_labels},
-            'tactile': {'contours': all_contours},
-        }
-
-        all_frames.append({
-            'frame_index': frame_idx,
-            'result': json.dumps(result, ensure_ascii=False),
-        })
-
-        last_summary = {
-            'traffic': t_status,
-            'obstacles': len(o_boxes),
-            'blind_path': len(all_contours) > 0,
-        }
         frame_idx += 1
 
     cap.release()

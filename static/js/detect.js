@@ -110,7 +110,7 @@ async function processFrame(base64) {
 
 async function cameraDetectLoop() {
     while (cameraActive) {
-        if (cameraPaused) { await sleep(200); continue; }
+
         if (!webcamVideo.videoWidth) { await sleep(100); continue; }
         if (webcamVideo.ended) break;
         await processFrame(captureFrame(webcamVideo));

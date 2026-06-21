@@ -26,14 +26,13 @@
                         <option value="">正在检测摄像头...</option>
                     </select>
                     <button class="btn-monitor" id="cameraBtn">开始监护</button>
-                    <button class="btn-pause" id="pauseBtn" style="display:none" title="暂停/继续">⏸</button>
                     <label class="btn-upload" for="fileInput" id="uploadLabel" title="上传视频文件进行分析">上传视频</label>
                     <input type="file" id="fileInput" accept="video/*" hidden>
                     <span class="camera-fps" id="cameraFps"></span>
                 </div>
             </div>
 
-            <!-- 右侧：检测结果 + 建议 -->
+            <!-- 右侧：检测状态 + 导航建议 -->
             <aside class="side-panel">
                 <div class="status-card" id="trafficCard">
                     <div class="card-icon">🚦</div>
@@ -71,11 +70,13 @@
 
         <!-- 历史记录 -->
         <section class="history-section" id="historySection">
-            <div class="history-header" id="historyToggle">
-                <span class="history-icon">📹</span>
-                <span class="history-title">历史记录</span>
-                <span class="history-count" id="historyCount">0</span>
-                <span class="history-arrow" id="historyArrow">▼</span>
+            <div class="history-header">
+                <div class="history-header-toggle" id="historyToggle">
+                    <span class="history-icon">📹</span>
+                    <span class="history-title">历史记录</span>
+                    <span class="history-count" id="historyCount">0</span>
+                </div>
+                <a href="/history" class="history-view-all">查看全部</a>
             </div>
             <div class="history-list" id="historyList"></div>
         </section>

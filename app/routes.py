@@ -24,6 +24,10 @@ def register_routes(app):
     def index():
         return render_template('index.html')
 
+    @app.route('/history')
+    def history_page():
+        return render_template('history.html')
+
     @app.route('/api/upload', methods=['POST'])
     def upload_video():
         f = request.files.get('video')
