@@ -2,7 +2,6 @@
  * Web Speech API TTS — 中文语音朗读，按句子分段串行播报，避免 Chrome 长文本中断。
  */
 let _ttsCancel = false;
-let _ttsVoicesReady = false;
 
 function speak(text) {
     if (!('speechSynthesis' in window)) {
@@ -52,4 +51,3 @@ function speak(text) {
 
 // 预热 voices
 speechSynthesis.getVoices();
-speechSynthesis.onvoiceschanged = () => { _ttsVoicesReady = true; };

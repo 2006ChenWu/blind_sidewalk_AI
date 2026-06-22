@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import sqlite3
-import json
 import threading
 from pathlib import Path
 from .config import DATA_DIR

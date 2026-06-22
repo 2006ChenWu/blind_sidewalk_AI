@@ -103,6 +103,7 @@ header .subtitle {
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
 }
 
 .player-wrapper video,
@@ -543,15 +544,15 @@ header .subtitle {
 
 @media (max-width: 600px) {
     .container {
-        padding: 10px 8px 24px;
+        padding: 6px 6px 24px;
     }
 
     header {
-        padding: 14px 0 14px;
+        padding: 8px 0 8px;
     }
 
     header h1 {
-        font-size: 20px;
+        font-size: 18px;
     }
 
     header .subtitle {
@@ -563,21 +564,49 @@ header .subtitle {
         padding: 3px 10px;
     }
 
+    .main-grid {
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .video-area {
+        flex: none;
+        overflow: hidden;
+    }
+
+    .player-wrapper {
+        aspect-ratio: auto;
+        height: 35vh;
+        min-height: 180px;
+    }
+
+    .player-wrapper video {
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .player-wrapper canvas {
+        height: 100%;
+        object-fit: cover;
+    }
+
     .camera-controls {
         flex-wrap: wrap;
         gap: 6px;
-        padding: 10px;
+        padding: 8px 10px;
     }
 
     .camera-select {
         min-width: 0;
         flex: 1;
+        font-size: 12px;
+        padding: 6px 28px 6px 10px;
     }
 
     .btn-monitor {
-        padding: 8px 14px;
+        padding: 7px 12px;
         font-size: 13px;
-        min-width: 72px;
+        min-width: 64px;
     }
 
     .btn-upload {
@@ -590,9 +619,14 @@ header .subtitle {
         padding: 2px 6px;
     }
 
+    .side-panel {
+        gap: 6px;
+    }
+
     .side-panel .status-card {
         padding: 10px 12px;
         gap: 8px;
+        flex: 1 1 100px;
     }
 
     .card-icon {

@@ -1,24 +1,20 @@
 # -*- coding: utf-8 -*-
-import json
 import time
 import uuid
 import base64
-import threading
 import cv2
 import numpy as np
 from pathlib import Path
-from flask import render_template, request, jsonify, Response, send_from_directory, current_app
+from flask import render_template, request, jsonify, send_from_directory, current_app
 
 from . import config
-from .pipeline import contours_from_mask, process_video
+from .pipeline import contours_from_mask
 from .deepseek import call_deepseek
 from .database import create_recording, get_recordings, get_recording, delete_recording, update_recording, get_detection_frames
 from .video_processor import process_video_file
 
 
 def register_routes(app):
-    processing = {}
-    processing_lock = threading.Lock()
 
     @app.route('/')
     def index():
@@ -51,33 +47,6 @@ def register_routes(app):
             'recording_id': rec_id,
             'video_url': f'/uploads/{filename}',
         })
-
-    @app.route('/api/stream/<video_id>')
-    def stream_results(video_id):
-        def generate():
-            sent_idx = -1
-            while True:
-                with processing_lock:
-                    task = processing.get(video_id)
-                if not task:
-                    break
-
-                results = task['results']
-                while sent_idx + 1 < len(results):
-                    sent_idx += 1
-                    yield f"data: {json.dumps(results[sent_idx], ensure_ascii=False)}\n\n"
-
-                if task['status'] == 'done':
-                    yield f"data: {json.dumps({'done': True, 'total_frames': task['total_frames']}, ensure_ascii=False)}\n\n"
-                    break
-
-                time.sleep(0.3)
-
-        return Response(
-            generate(),
-            mimetype='text/event-stream',
-            headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'},
-        )
 
     @app.route('/uploads/<path:filename>')
     def serve_upload(filename):

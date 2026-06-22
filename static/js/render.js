@@ -72,23 +72,6 @@ function renderOverlay() {
 
 // ---- Drawing helpers ----
 
-function drawContours(ctx, contours, sx, sy, color) {
-    if (!contours || !contours.length) return;
-    ctx.save();
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
-    for (const pts of contours) {
-        if (pts.length < 2) continue;
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0] * sx, pts[0][1] * sy);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * sx, pts[i][1] * sy);
-        ctx.closePath();
-        ctx.stroke();
-    }
-    ctx.restore();
-}
-
 function drawLabelBadge(ctx, x, y, text, bgColor) {
     ctx.font = '12px "Microsoft YaHei", sans-serif';
     const m = ctx.measureText(text);

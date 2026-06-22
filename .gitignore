@@ -7,3 +7,5 @@ models/*.pt
 models/*.ts
 .idea/
 .claude/
+cert.pem
+key.pem

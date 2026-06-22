@@ -2,7 +2,6 @@
 """Background video processing — run detection on every frame, save results to DB."""
 import json
 import cv2
-import numpy as np
 from .pipeline import contours_from_mask
 from .database import update_recording, save_detection_frames
 

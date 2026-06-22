@@ -85,7 +85,13 @@ async function initCameraPreview() {
             cameraSelect.appendChild(opt);
         });
 
-        await startCameraStream(videoDevices[0].deviceId);
+        // 优先使用后置（环境）摄像头
+        const backCam = videoDevices.find(d =>
+            /back|environment|后置|环境/i.test(d.label)
+        );
+        const defaultDevice = backCam || videoDevices[videoDevices.length - 1] || videoDevices[0];
+        cameraSelect.value = defaultDevice.deviceId;
+        await startCameraStream(defaultDevice.deviceId);
 
     } catch (err) {
         console.error('摄像头访问失败:', err);
